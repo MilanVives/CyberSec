@@ -1,0 +1,7 @@
+# LAB SAMPLE - harmless text file. Made for the CH10 lab.
+
+OfficeJet Helper - installation notes
+The helper starts automatically when you log in. To do this, setup adds
+the value "OfficeJetHelper" under
+HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+You can disable it in Task Manager > Startup apps.

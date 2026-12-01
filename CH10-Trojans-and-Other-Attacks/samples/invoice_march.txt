@@ -1,0 +1,11 @@
+# LAB SAMPLE - harmless text file, NOT malware. Made for the CH10 lab.
+# It imitates the kind of text you find inside a real trojan.
+
+Dear customer,
+Please find your overdue invoice attached. Open Invoice_March.pdf.exe to view it.
+Payment must be made within 24 hours.
+
+[cfg]
+srv      = cdn-sync.example.org
+persist  = HKCU\Software\Microsoft\Windows\CurrentVersion\Run\PdfViewerUpdate
+modules  = KEYLOG

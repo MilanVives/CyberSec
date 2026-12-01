@@ -1,0 +1,7 @@
+# LAB SAMPLE - harmless text file. Made for the CH10 lab.
+
+Shopping list
+- bread
+- coffee
+- 6 eggs
+- batteries (AA)

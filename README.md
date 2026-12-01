@@ -59,6 +59,10 @@ Chapters without a folder have no lab yet.
 - [**Mobile Device Attacks & Bluetooth**](CH08-Mobile-and-IoT/Lab3_Mobile_Bluetooth.md)
 - [**IoT Reconnaissance (Shodan)**](CH08-Mobile-and-IoT/Lab4_IoT_Recon.md) — with [Shodan search strings](CH08-Mobile-and-IoT/Shodan_IoT_Search_Strings.md)
 
+### Chapter 10 — Trojans and Other Attacks
+
+- [**Lab 1 — Catching Trojans and Floods**](CH10-Trojans-and-Other-Attacks/Lab1_Catching_Trojans_and_Floods.md) — 60 min, defender side, no real malware: file hashes + VirusTotal → YARA rules and false positives → SYN flood and C2 beaconing in Wireshark. Printable worksheet: [PDF](CH10-Trojans-and-Other-Attacks/Lab1_Catching_Trojans_and_Floods.pdf) ([folder README](CH10-Trojans-and-Other-Attacks/README.md))
+
 ### Chapter 11 — Cryptography 101
 
 - [RSA public/private key encryption demo (OpenSSL)](CH11-Cryptography/privpubkeyencrypt.sh)

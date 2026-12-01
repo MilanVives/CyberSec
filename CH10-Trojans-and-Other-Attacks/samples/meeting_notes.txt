@@ -1,0 +1,7 @@
+# LAB SAMPLE - harmless text file. Made for the CH10 lab.
+
+IT team meeting - 24 November
+- New laptops arrive in January.
+- Security awareness training: phishing, USB sticks, and how a keylogger
+  can steal passwords. Everyone attends before Christmas.
+- Printer on floor 2 is broken again.
