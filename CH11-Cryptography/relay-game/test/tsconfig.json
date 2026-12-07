@@ -1,1 +1,1 @@
-{ "extends": "../tsconfig.json", "compilerOptions": { "types": ["@cloudflare/workers-types", "node"] }, "include": ["."] }
+{ "extends": "../tsconfig.json", "compilerOptions": { "lib": ["ES2022", "DOM"], "types": ["node"] }, "include": ["."] }

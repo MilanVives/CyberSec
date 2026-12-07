@@ -62,6 +62,9 @@ real=$(openssl dgst -sha256 "$W/pub1.pem" | awk '{print substr($NF,1,4)}')
 echo "== access checks"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/state?code=NOPE99"); [ "$code" = 401 ] || fail "bad code gave $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/teacher/state"); [ "$code" = 401 ] || fail "no teacher key gave $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/teacher/state?key=$KEY"); [ "$code" = 401 ] || fail "teacher key in the URL must be refused (got $code)"
+code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/file/$fid?key=$KEY"); [ "$code" = 401 ] || fail "teacher key in a file URL must be refused (got $code)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Teacher-Key: $KEY" "$BASE/api/file/$fid"); [ "$code" = 200 ] || fail "teacher download with header gave $code"
 head -c 400000 /dev/urandom > "$W/big.bin"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'X-Filename: big.bin' --data-binary @"$W/big.bin" "$BASE/api/upload?code=$C1")
 [ "$code" = 413 ] || fail "big upload gave $code"

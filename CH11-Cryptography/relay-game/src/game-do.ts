@@ -41,9 +41,13 @@ export class Game extends DurableObject<Env> {
     }
   }
 
-  private isTeacher(req: Request, url: URL) {
-    const k = req.headers.get('X-Teacher-Key') ?? url.searchParams.get('key');
-    return !!this.env.TEACHER_KEY && k === this.env.TEACHER_KEY;
+  /** Teacher key only from the header (never the URL, which ends up in logs), compared in constant time. */
+  private isTeacher(req: Request) {
+    const k = req.headers.get('X-Teacher-Key');
+    if (!this.env.TEACHER_KEY || !k) return false;
+    const enc = new TextEncoder();
+    const a = enc.encode(k), b = enc.encode(this.env.TEACHER_KEY);
+    return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
   }
 
   private async route(req: Request): Promise<Response> {
@@ -52,7 +56,7 @@ export class Game extends DurableObject<Env> {
     const now = Date.now();
 
     if (path.startsWith('/api/teacher/')) {
-      if (!this.isTeacher(req, url)) return err(401, 'Wrong teacher key');
+      if (!this.isTeacher(req)) return err(401, 'Wrong teacher key');
       const cmd = path.slice('/api/teacher/'.length);
       if (cmd === 'new' && req.method === 'POST') {
         await this.ctx.storage.deleteAll();
@@ -81,7 +85,7 @@ export class Game extends DurableObject<Env> {
     // Team routes need a valid team code (files also accept the teacher key).
     const g = await this.load();
     const team = g ? teamByCode(g, url.searchParams.get('code') ?? '') : null;
-    const teacher = this.isTeacher(req, url);
+    const teacher = this.isTeacher(req);
 
     if (path.startsWith('/api/file/') && req.method === 'GET') {
       if (!g || (!team && !teacher)) return err(401, 'Unknown team code');
