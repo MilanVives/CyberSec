@@ -197,7 +197,7 @@ function mallorySkeleton() {
       <p class="hint" id="guessState"></p></section>
     </div><div>
     <section class="panel"><h2>Your inbox: everything on the wire</h2>
-      <p class="hint">Messages you don’t touch are passed on unchanged after 60 seconds.</p>
+      <p class="hint">Messages you don’t touch are passed on unchanged after 60 seconds (2 minutes in round 3).</p>
       <div class="wire" id="messages"></div></section>
     ${directoryPanel()}</div></div>`;
 }
@@ -250,7 +250,8 @@ function renderLists() {
   const own = $('#ownKey');
   if (own && changed('own', view.ownKey?.fingerprint)) {
     own.innerHTML = view.ownKey ? `<p>Registered. Fingerprint <span class="fp">${shortFp(view.ownKey.fingerprint)}</span>.
-      Check it: <code>openssl dgst -sha256 team_pub.pem</code> must print a hash that starts with the same characters.</p>` : '';
+      Check it: <code>openssl dgst -sha256 team_pub.pem</code> must print a hash that starts with the same characters.
+      On Windows, if it does not match, the file has Windows line endings: <code>tr -d '\r' &lt; team_pub.pem | openssl dgst -sha256</code></p>` : '';
   }
   const m = $('#messages');
   if (m && changed('msgs', view.messages.map(x => [x.id, x.status, x.action]))) renderMessages(m);
@@ -286,7 +287,11 @@ function renderMessages(el) {
         <div class="confirm" data-editor></div>` : ''}
     </article>`;
   }).join('');
-  if (keep) openEditor(keep.id, keep.text);
+  if (keep) {
+    const still = view.messages.find(x => x.id === keep.id && x.status === 'in-transit');
+    if (still) openEditor(keep.id, keep.text);
+    else { editing = null; toast('Too late: that message was passed on before you finished. Your edit was not sent.', true); }
+  }
   tickAuto();
 }
 

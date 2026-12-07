@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test } from 'vitest';
 import {
-  AUTO_FORWARD_MS, ROUND_MS, aliceAlarm, bobSubmit, callCA, endRound, forfeit, inject, mallory,
+  AUTO_FORWARD_MS, MAX_MESSAGES, ROUND_MS, aliceAlarm, autoForwardMs, bobSubmit, callCA, endRound, forfeit, inject, mallory,
   malloryGuess, newGame, r4Flag, r4Upload, registerKey, send, startRound, teacherView, teamByCode,
   teamView, tick, type PartyMessage,
 } from '../src/game';
@@ -210,5 +210,49 @@ test('starting a new round ends and scores a round still playing', () => {
   const r = round2();
   startRound(g, 3, T0 + 10, seeded());
   expect(r.phase).toBe('reveal');
+  expect(g.current).toBe(3);
+});
+
+// ---- final-review fixes ----
+const hf = (id: string, sha256: string): FileRef => ({ id, name: 'msg.txt', size: 10, sha256 });
+
+test('tamper with re-uploaded identical files (same content hash) is not an attack', () => {
+  const r = round2();
+  send(g, 2, p('signed', [hf('a', 'h1'), hf('b', 'h2')]), T0, idFn);
+  mallory(g, 1, 'm1', { type: 'tamper', payload: p('signed', [hf('x', 'h1'), hf('y', 'h2')]) }, T0 + 5);
+  expect(r.attacked).toBe(false);
+});
+
+test('tamper replacing a file with different content is an attack', () => {
+  const r = round2();
+  send(g, 2, p('signed', [hf('a', 'h1')]), T0, idFn);
+  mallory(g, 1, 'm1', { type: 'tamper', payload: p('signed', [hf('x', 'h9')]) }, T0 + 5);
+  expect(r.attacked).toBe(true);
+});
+
+test('a round accepts at most MAX_MESSAGES messages, sends and injects together', () => {
+  round2();
+  for (let i = 0; i < MAX_MESSAGES; i++) (i % 2 ? send(g, 2, p('x'), T0, idFn) : inject(g, 1, 'bob', p('y'), T0, idFn));
+  expect(() => send(g, 2, p('x'), T0, idFn)).toThrow(/too many messages/i);
+  expect(() => inject(g, 1, 'bob', p('y'), T0, idFn)).toThrow(/too many messages/i);
+});
+
+test('round 3 gives Mallory 120 s before auto-forward', () => {
+  startRound(g, 3, T0, seeded());
+  send(g, 1, p('key'), T0, idFn);
+  tick(g, T0 + 60_000);
+  expect(g.rounds[3]!.messages[0].status).toBe('in-transit');
+  tick(g, T0 + autoForwardMs(3));
+  expect(g.rounds[3]!.messages[0].action).toBe('auto');
+  expect(autoForwardMs(3)).toBe(120_000);
+  expect(autoForwardMs(2)).toBe(AUTO_FORWARD_MS);
+});
+
+test('starting a round that was already played → GameError, score kept', () => {
+  const r = round2();
+  bobSubmit(g, 3, r.secret, 'trust');
+  startRound(g, 3, T0, seeded());
+  expect(() => startRound(g, 2, T0, seeded())).toThrow(/already played/i);
+  expect(g.rounds[2]!.score!.perTeam).toEqual({ 1: 0, 2: 3, 3: 3 });
   expect(g.current).toBe(3);
 });

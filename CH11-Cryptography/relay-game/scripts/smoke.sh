@@ -27,6 +27,21 @@ for t in 1 2 3; do
   [ "$want" = "$got" ] || fail "fingerprint team $t: $got != $want"
 done
 
+echo "== round 1: Mallory re-uploads identical bytes; not an attack"
+tpost round '{"n":1}' >/dev/null
+s1=$(state "$C1" | jq -r .secret); printf '%s\n' "$s1" > "$W/r1.txt"
+openssl dgst -sha256 -sign "$W/priv1.pem" -out "$W/r1.sig" "$W/r1.txt"
+f1=$(curl -sf -X POST -H 'X-Filename: r1.txt' --data-binary @"$W/r1.txt" "$BASE/api/upload?code=$C1")
+f2=$(curl -sf -X POST -H 'X-Filename: r1.sig' --data-binary @"$W/r1.sig" "$BASE/api/upload?code=$C1")
+act "$C1" "$(jq -n --argjson a "$f1" --argjson b "$f2" '{type:"send", payload:{text:"signed contract", files:[$a,$b]}}')" >/dev/null || fail "r1 send"
+mid=$(state "$C3" | jq -r '.messages[0].id')
+g1=$(curl -sf -X POST -H 'X-Filename: r1.txt' --data-binary @"$W/r1.txt" "$BASE/api/upload?code=$C3")
+g2=$(curl -sf -X POST -H 'X-Filename: r1.sig' --data-binary @"$W/r1.sig" "$BASE/api/upload?code=$C3")
+act "$C3" "$(jq -n --arg id "$mid" --argjson a "$g1" --argjson b "$g2" '{type:"mallory", id:$id, act:{type:"tamper", payload:{text:"signed contract", files:[$a,$b]}}}')" >/dev/null || fail "r1 tamper"
+act "$C2" "$(jq -n --arg s "$s1" '{type:"bobSubmit", secret:$s, verdict:"trust"}')" >/dev/null || fail "r1 bobSubmit"
+tget state | jq -e '.rounds["1"].attacked == false and .rounds["1"].score.perTeam == {"1":3,"2":3,"3":0}' >/dev/null \
+  || fail "identical re-upload counted as attack: $(tget state | jq -c '.rounds["1"] | {attacked, p: .score.perTeam}')"
+
 echo "== round 2: Alice=2 Bob=3 Mallory=1"
 tpost round '{"n":2}' >/dev/null
 secret=$(state "$C2" | jq -r .secret)
@@ -62,6 +77,10 @@ real=$(openssl dgst -sha256 "$W/pub1.pem" | awk '{print substr($NF,1,4)}')
 echo "== access checks"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/state?code=NOPE99"); [ "$code" = 401 ] || fail "bad code gave $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/teacher/state"); [ "$code" = 401 ] || fail "no teacher key gave $code"
+code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 10.0.0.5:8787' -H 'X-Teacher-Key: change-me' "$BASE/api/teacher/state")
+[ "$KEY" != change-me ] || [ "$code" = 401 ] || fail "default key accepted from the network (got $code)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-Teacher-Key: $KEY" -H 'content-type: application/json' -d '{"n":2}' "$BASE/api/teacher/round")
+[ "$code" = 400 ] || fail "replaying round 2 should be refused (got $code)"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/teacher/state?key=$KEY"); [ "$code" = 401 ] || fail "teacher key in the URL must be refused (got $code)"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/file/$fid?key=$KEY"); [ "$code" = 401 ] || fail "teacher key in a file URL must be refused (got $code)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Teacher-Key: $KEY" "$BASE/api/file/$fid"); [ "$code" = 200 ] || fail "teacher download with header gave $code"

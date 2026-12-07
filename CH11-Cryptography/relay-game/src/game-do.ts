@@ -45,6 +45,9 @@ export class Game extends DurableObject<Env> {
   private isTeacher(req: Request) {
     const k = req.headers.get('X-Teacher-Key');
     if (!this.env.TEACHER_KEY || !k) return false;
+    // The example key from .dev.vars.example is public: only accept it from this machine.
+    const host = new URL(req.url).hostname;
+    if (this.env.TEACHER_KEY === 'change-me' && host !== 'localhost' && host !== '127.0.0.1') return false;
     const enc = new TextEncoder();
     const a = enc.encode(k), b = enc.encode(this.env.TEACHER_KEY);
     return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
@@ -92,10 +95,11 @@ export class Game extends DurableObject<Env> {
       return this.download(g, path.slice('/api/file/'.length), team, teacher, now);
     }
     if (!g || !team) return err(401, 'Unknown team code');
+    const before = JSON.stringify(g);
     tick(g, now);
 
     if (path === '/api/state' && req.method === 'GET') {
-      await this.save();
+      if (JSON.stringify(g) !== before) await this.save(); // polls only write when a timer fired
       return json(teamView(g, team, now));
     }
     if (path === '/api/upload' && req.method === 'POST') return this.upload(req, team);
@@ -138,7 +142,7 @@ export class Game extends DurableObject<Env> {
     for (const f of Array.isArray(p?.files) ? p.files.slice(0, 4) : []) {
       const meta = await this.ctx.storage.get<FileMeta>(`filemeta:${f?.id}`);
       if (!meta || !this.canSee(g, meta, team, now)) throw new GameError('Unknown file: upload it again.');
-      files.push({ id: meta.id, name: meta.name, size: meta.size });
+      files.push({ id: meta.id, name: meta.name, size: meta.size, sha256: meta.sha256 });
     }
     return { text: typeof p?.text === 'string' ? p.text : '', files };
   }
@@ -160,9 +164,11 @@ export class Game extends DurableObject<Env> {
     const raw = req.headers.get('X-Filename') ?? 'file.bin';
     const name = decodeURIComponent(raw).replace(/[^\w.\-]/g, '_').slice(0, 80) || 'file.bin';
     const id = crypto.randomUUID().replace(/-/g, '');
-    const meta: FileMeta = { id, name, size: buf.byteLength, team };
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
+    const sha256 = [...digest].map(b => b.toString(16).padStart(2, '0')).join('');
+    const meta: FileMeta = { id, name, size: buf.byteLength, sha256, team };
     await this.ctx.storage.put({ [`file:${id}`]: buf, [`filemeta:${id}`]: meta });
-    return json({ id, name, size: buf.byteLength });
+    return json({ id, name, size: buf.byteLength, sha256 });
   }
 
   private async download(g: GameState, id: string, team: TeamId | null, teacher: boolean, now: number): Promise<Response> {

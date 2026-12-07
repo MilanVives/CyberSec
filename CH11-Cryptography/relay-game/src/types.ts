@@ -3,7 +3,7 @@ export type TeamId = 1 | 2 | 3;
 export type Role = 'alice' | 'bob' | 'mallory';
 export type RoundNo = 1 | 2 | 3; // relay rounds; round 4 is the all-teams steganography round
 
-export interface FileRef { id: string; name: string; size: number }
+export interface FileRef { id: string; name: string; size: number; sha256?: string } // sha256 of the bytes, set by the server
 export interface Payload { text: string; files: FileRef[] }
 export type MalloryAction = 'forward' | 'tamper' | 'swap' | 'auto' | 'inject';
 

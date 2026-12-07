@@ -50,7 +50,7 @@ team with the most points after four rounds wins.
   plus his verdict: **Trust it** or **Tampering detected**.
 - **Mallory** sees every message before it arrives. She can **forward** it, **change** it,
   **swap the key** in it for her own team's public key, or **inject** a fake message. A message
-  she ignores is forwarded unchanged after 60 seconds. She can also enter a **guess** of the secret.
+  she ignores is forwarded unchanged after 60 seconds (2 minutes in round 3). She can also enter a **guess** of the secret.
 - The **Key Directory** shows every team's public key. Mallory cannot touch it.
 
 **Points**
@@ -139,6 +139,7 @@ openssl rsa -in team_priv.pem -pubout -out team_pub.pem
 ```
 openssl dgst -sha256 msg.txt
 openssl dgst -sha256 bob_pub.pem           # compare with the Key Directory or the CA
+tr -d '\r' < team_pub.pem | openssl dgst -sha256   # Windows: if your own key does not match the site
 ```
 
 **Sign and verify.** Send **both** `msg.txt` and `msg.sig` as files.

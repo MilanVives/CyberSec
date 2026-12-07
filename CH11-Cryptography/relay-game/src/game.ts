@@ -12,6 +12,10 @@ import {
 
 export const ROUND_MS = 8 * 60_000;
 export const AUTO_FORWARD_MS = 60_000;
+/** Round 3's man-in-the-middle needs decrypt + re-encrypt + re-upload, so Mallory gets longer. */
+export const autoForwardMs = (n: number) => (n === 3 ? 120_000 : AUTO_FORWARD_MS);
+/** Messages per round (sends and injects together); keeps the stored state small. */
+export const MAX_MESSAGES = 30;
 export const MAX_TEXT = 64 * 1024;
 export const MAX_FILES = 3;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -67,6 +71,8 @@ export async function registerKey(g: GameState, team: TeamId, pem: string): Prom
 // ---------- round lifecycle ----------
 
 export function startRound(g: GameState, n: 1 | 2 | 3 | 4, now: number, rand: () => number): GameState {
+  if ((n === 4 ? g.r4?.score : g.rounds[n]?.score) !== undefined)
+    throw new GameError(`Round ${n} was already played. Start a new game to play it again.`);
   if (g.current !== 0) endRound(g);
   g.current = n;
   if (n === 4) {
@@ -112,7 +118,7 @@ export function tick(g: GameState, now: number): GameState {
   const r = g.rounds[g.current];
   if (!r || r.phase !== 'playing') return g;
   for (const m of r.messages) {
-    if (m.status === 'in-transit' && now - m.sentAt >= AUTO_FORWARD_MS) {
+    if (m.status === 'in-transit' && now - m.sentAt >= autoForwardMs(r.n)) {
       m.status = 'delivered'; m.delivered = m.sent; m.action = 'auto'; m.actedAt = now;
     }
   }
@@ -141,13 +147,14 @@ function checkPayload(p: Payload): Payload {
   if (new TextEncoder().encode(text).length > MAX_TEXT) throw new GameError('Message text is too long (max 64 KB).');
   if (files.length > MAX_FILES) throw new GameError('At most 3 files per message.');
   if (!text.trim() && files.length === 0) throw new GameError('The message is empty.');
-  return { text, files: files.map(f => ({ id: f.id, name: f.name, size: f.size })) };
+  return { text, files: files.map(f => ({ id: f.id, name: f.name, size: f.size, sha256: f.sha256 })) };
 }
 
 export function send(g: GameState, team: TeamId, payload: Payload, now: number, idFn: IdFn): GameState {
   const r = relayRound(g);
   const role = roleOf(team, r.n);
   if (role === 'mallory') throw new GameError('Mallory cannot send; use Inject to fake a message.');
+  roomFor(r);
   r.messages.push({
     id: idFn(), from: role, to: role === 'alice' ? 'bob' : 'alice', sent: checkPayload(payload),
     status: 'in-transit', sentAt: now,
@@ -155,8 +162,14 @@ export function send(g: GameState, team: TeamId, payload: Payload, now: number, 
   return g;
 }
 
+/** Same text and same file contents (a re-upload of identical bytes is not a change). */
 function samePayload(a: Payload, b: Payload): boolean {
-  return a.text === b.text && a.files.map(f => f.id).join() === b.files.map(f => f.id).join();
+  const key = (p: Payload) => p.files.map(f => f.sha256 ?? f.id).join();
+  return a.text === b.text && key(a) === key(b);
+}
+
+function roomFor(r: RoundState) {
+  if (r.messages.length >= MAX_MESSAGES) throw new GameError(`Too many messages this round (max ${MAX_MESSAGES}).`);
 }
 
 export function mallory(g: GameState, team: TeamId, msgId: string, act: MalloryAct, now: number): GameState {
@@ -186,6 +199,7 @@ export function mallory(g: GameState, team: TeamId, msgId: string, act: MalloryA
 export function inject(g: GameState, team: TeamId, to: 'alice' | 'bob', payload: Payload, now: number, idFn: IdFn): GameState {
   const r = requireRole(g, team, 'mallory');
   if (to !== 'alice' && to !== 'bob') throw new GameError('Inject to Alice or Bob.');
+  roomFor(r);
   const p = checkPayload(payload);
   r.messages.push({
     id: idFn(), from: to === 'bob' ? 'alice' : 'bob', to, sent: p, delivered: p,
@@ -234,7 +248,7 @@ export function r4Upload(g: GameState, team: TeamId, files: [FileRef, FileRef, F
   if (r4.sets[team]) throw new GameError('Your team already uploaded its images.');
   if (!Array.isArray(files) || files.length !== 3) throw new GameError('Upload exactly three images.');
   if (![0, 1, 2, null].includes(hiddenIndex)) throw new GameError('Say which image holds the secret, or none.');
-  r4.sets[team] = { files: files.map(f => ({ id: f.id, name: f.name, size: f.size })), hiddenIndex };
+  r4.sets[team] = { files: files.map(f => ({ id: f.id, name: f.name, size: f.size, sha256: f.sha256 })), hiddenIndex };
   return g;
 }
 
@@ -278,7 +292,7 @@ export function teamView(g: GameState, team: TeamId, _now: number): TeamView {
   const role = roleOf(team, r.n);
   let messages: (PartyMessage | MalloryMessage)[];
   if (role === 'mallory') {
-    messages = r.messages.map(m => ({ ...m, autoAt: m.sentAt + AUTO_FORWARD_MS }));
+    messages = r.messages.map(m => ({ ...m, autoAt: m.sentAt + autoForwardMs(r.n) }));
   } else {
     messages = [];
     for (const m of r.messages) {
