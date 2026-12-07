@@ -1,1 +1,23 @@
-<!doctype html><title>placeholder</title>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alice, Bob & Mallory</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body data-role="none">
+  <main id="app">
+    <form class="join" id="join">
+      <h1>Alice, Bob &amp; Mallory</h1>
+      <p>Type the team code your teacher gave you.</p>
+      <label for="code">Team code</label>
+      <input id="code" type="text" maxlength="6" autocomplete="off" autofocus required>
+      <div class="row"><button type="submit">Join the game</button></div>
+    </form>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/team.js"></script>
+</body>
+</html>
