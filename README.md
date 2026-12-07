@@ -65,6 +65,7 @@ Chapters without a folder have no lab yet.
 
 ### Chapter 11 — Cryptography 101
 
+- [**Lab 1 — Alice, Bob & Mallory**](CH11-Cryptography/Lab1_Alice_Bob_Mallory.md) — 60 min team game: three teams rotate through Alice, Bob and Mallory on a relay website and protect messages with real `openssl` commands: hash → signature → AES + RSA → key swap and the CA → steganography. Printable worksheet with cheat sheet: [PDF](CH11-Cryptography/Lab1_Alice_Bob_Mallory.pdf) ([folder README](CH11-Cryptography/README.md), [relay website](CH11-Cryptography/relay-game/README.md))
 - [RSA public/private key encryption demo (OpenSSL)](CH11-Cryptography/privpubkeyencrypt.sh)
 
 ### Instructor solutions
