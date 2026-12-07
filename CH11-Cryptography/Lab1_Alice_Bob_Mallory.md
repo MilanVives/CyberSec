@@ -139,7 +139,7 @@ openssl rsa -in team_priv.pem -pubout -out team_pub.pem
 ```
 openssl dgst -sha256 msg.txt
 openssl dgst -sha256 bob_pub.pem           # compare with the Key Directory or the CA
-tr -d '\r' < team_pub.pem | openssl dgst -sha256   # Windows: if your own key does not match the site
+tr -d '\r' < team_pub.pem | openssl dgst -sha256   # Windows, if yours differs
 ```
 
 **Sign and verify.** Send **both** `msg.txt` and `msg.sig` as files.
