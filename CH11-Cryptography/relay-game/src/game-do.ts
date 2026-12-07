@@ -14,6 +14,11 @@ export interface Env {
 
 export const MAX_FILE = 300 * 1024;
 
+/** The repo is public, so a short or example key is a known key: refuse it everywhere. */
+export function strongKey(key: string | undefined): key is string {
+  return !!key && key.length >= 16 && key !== 'change-me';
+}
+
 interface FileMeta extends FileRef { team: TeamId | 0 } // 0 = teacher
 
 const json = (data: unknown, status = 200) =>
@@ -44,10 +49,7 @@ export class Game extends DurableObject<Env> {
   /** Teacher key only from the header (never the URL, which ends up in logs), compared in constant time. */
   private isTeacher(req: Request) {
     const k = req.headers.get('X-Teacher-Key');
-    if (!this.env.TEACHER_KEY || !k) return false;
-    // The example key from .dev.vars.example is public: only accept it from this machine.
-    const host = new URL(req.url).hostname;
-    if (this.env.TEACHER_KEY === 'change-me' && host !== 'localhost' && host !== '127.0.0.1') return false;
+    if (!k || !strongKey(this.env.TEACHER_KEY)) return false;
     const enc = new TextEncoder();
     const a = enc.encode(k), b = enc.encode(this.env.TEACHER_KEY);
     return a.byteLength === b.byteLength && crypto.subtle.timingSafeEqual(a, b);
@@ -59,6 +61,8 @@ export class Game extends DurableObject<Env> {
     const now = Date.now();
 
     if (path.startsWith('/api/teacher/')) {
+      if (!strongKey(this.env.TEACHER_KEY))
+        return err(503, 'The server has no safe teacher key. Set TEACHER_KEY to a random value of 16+ characters (openssl rand -hex 16).');
       if (!this.isTeacher(req)) return err(401, 'Wrong teacher key');
       const cmd = path.slice('/api/teacher/'.length);
       if (cmd === 'new' && req.method === 'POST') {

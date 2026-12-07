@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # End-to-end smoke test against a running `wrangler dev` (default http://localhost:8787).
 # Plays round 2 with real openssl crypto and checks round 3's key swap.
-# Usage: TEACHER_KEY=change-me ./scripts/smoke.sh
+# Usage: TEACHER_KEY=$(sed -n 's/^TEACHER_KEY=//p' .dev.vars) ./scripts/smoke.sh
 set -euo pipefail
 BASE=${BASE:-http://localhost:8787}
 KEY=${TEACHER_KEY:?set TEACHER_KEY}
@@ -77,8 +77,8 @@ real=$(openssl dgst -sha256 "$W/pub1.pem" | awk '{print substr($NF,1,4)}')
 echo "== access checks"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/state?code=NOPE99"); [ "$code" = 401 ] || fail "bad code gave $code"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/teacher/state"); [ "$code" = 401 ] || fail "no teacher key gave $code"
-code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: 10.0.0.5:8787' -H 'X-Teacher-Key: change-me' "$BASE/api/teacher/state")
-[ "$KEY" != change-me ] || [ "$code" = 401 ] || fail "default key accepted from the network (got $code)"
+code=$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: localhost:8787' -H 'X-Teacher-Key: change-me' "$BASE/api/teacher/state")
+[ "$code" != 200 ] || fail "the public example key change-me must never be accepted (got $code)"
 code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "X-Teacher-Key: $KEY" -H 'content-type: application/json' -d '{"n":2}' "$BASE/api/teacher/round")
 [ "$code" = 400 ] || fail "replaying round 2 should be refused (got $code)"
 code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/teacher/state?key=$KEY"); [ "$code" = 401 ] || fail "teacher key in the URL must be refused (got $code)"

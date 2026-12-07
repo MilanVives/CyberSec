@@ -1,1 +1,3 @@
-TEACHER_KEY=change-me
+# Make your own key: echo "TEACHER_KEY=$(openssl rand -hex 16)" > .dev.vars
+# The server refuses any key shorter than 16 characters.
+TEACHER_KEY=

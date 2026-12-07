@@ -16,17 +16,14 @@ the score.
 
 ```bash
 npm install
-cp .dev.vars.example .dev.vars      # TEACHER_KEY=change-me: works only from this laptop
+echo "TEACHER_KEY=$(openssl rand -hex 16)" > .dev.vars && cat .dev.vars   # note the key
 npm run dev                          # http://localhost:8787
 ```
 
-To let students on the same Wi-Fi join your laptop, first set a real key, because `change-me` is
-public and the server refuses it from any other machine:
-
-```bash
-echo "TEACHER_KEY=$(openssl rand -hex 16)" > .dev.vars && cat .dev.vars   # note the key
-npx wrangler dev --ip 0.0.0.0        # students open http://<your-laptop-ip>:8787
-```
+The server refuses any teacher key shorter than 16 characters, and the example `change-me`.
+This repository is public, so a fixed key would be known to every student. To let students on
+the same Wi-Fi join your laptop, run `npx wrangler dev --ip 0.0.0.0` and give them
+`http://<your-laptop-ip>:8787`.
 
 ## Deploy to Cloudflare
 
@@ -57,7 +54,7 @@ including every uploaded file. There is one game at a time.
 ```bash
 npm test                                   # type checks + unit tests (rotation, PEM, scoring, game engine)
 npm run dev &                              # then, in another terminal:
-TEACHER_KEY=change-me ./scripts/smoke.sh   # plays rounds 1-3 with real openssl against the API
+TEACHER_KEY=$(sed -n 's/^TEACHER_KEY=//p' .dev.vars) ./scripts/smoke.sh   # plays rounds 1-3 with real openssl
 ```
 
 `npm run images` regenerates the nine stock images in `public/img/` for round 4. The output is
