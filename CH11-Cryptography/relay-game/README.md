@@ -12,6 +12,37 @@ the score.
 | `/teacher.html` | teacher | new game and team codes, start/end/forfeit rounds, Key Directory on/off, live view |
 | `/board.html` | projector | round title, countdown, team scores, the reveal after each round, final ranking |
 
+## Running a class
+
+Lesson content (timing, expected plays, debrief, model answers) is in the teacher notes:
+`labsolutions/CH11-Cryptography/Lab1_Teacher_Notes.md`, which is git-ignored and stays on your laptop.
+
+**Before class**
+1. Open `https://crypto.vives.live/teacher.html`, enter the teacher key, press **Open the console**.
+2. Press **New game** → **Yes, start a new game**. The table shows the three **team codes**: write
+   them on the whiteboard.
+3. Press **Open the projector board** and put that tab on the projector.
+
+**In class**
+1. Each student opens `https://crypto.vives.live` and types their team's code.
+2. **Setup:** each team makes a key pair and registers the public key. The console shows the
+   key's fingerprint per team, or **no key yet**.
+3. When all three teams have a key, press **Start round 1**.
+4. A round ends when Bob submits, after 8 minutes, or when you press **End this round now**. The
+   reveal then appears on the board and on every student's screen.
+5. Press **Start round 2**, **3**, **4**. Starting a round scores one that is still running. A
+   round that was played cannot be started again (use **New game** to start over).
+6. After round 4 the board shows the final ranking.
+
+**Other controls**
+- **Key Directory: on/off**: off by default in round 3, on in the other rounds.
+- **Forfeit this round**: a secret went outside the site, so Alice's and Bob's teams get 0 and
+  Mallory's team gets +4.
+- **Live view**: the secret, every message and what Mallory did to it.
+
+**Next group:** press **New game**. It wipes the scores and files and makes new codes, and
+students with an old code are sent back to the join screen.
+
 ## Run it on your laptop
 
 ```bash
