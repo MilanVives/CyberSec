@@ -32,7 +32,7 @@ You need a Cloudflare account (the free plan is enough).
 ```bash
 npx wrangler login
 npx wrangler secret put TEACHER_KEY  # paste a long random key, e.g. from: openssl rand -hex 16
-npm run deploy                       # prints https://crypto-relay-game.<your-subdomain>.workers.dev
+npm run deploy                       # live at https://crypto.vives.live (and the workers.dev address)
 ```
 
 The game state lives in one Durable Object. **New game** in the teacher console wipes it,
