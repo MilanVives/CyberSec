@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scoreboard · Alice, Bob & Mallory</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    html { font-size: 22px; }
+    .top .role { font-size: clamp(2rem, 4.5vw, 3.2rem); }
+    .bars { display: grid; gap: 18px; margin: 30px 0; }
+    .bar { display: grid; grid-template-columns: 6em 1fr 3em; align-items: center; gap: 16px; font-weight: 700; }
+    .bar .track { height: 42px; background: var(--sheet); border-radius: 4px; overflow: hidden; }
+    .bar .fill { height: 100%; background: var(--role); transition: width .6s ease; }
+    .bar .n { font-size: 1.6rem; font-variant-numeric: tabular-nums; text-align: right; }
+    .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 10px 0 0; }
+    .roles div { border-top: 6px solid; padding-top: 6px; font-size: 1.2rem; }
+    .podium { font-size: 2.4rem; font-weight: 800; line-height: 1.3; }
+    .podium .first { font-size: 3.6rem; color: var(--role); }
+    @media (prefers-reduced-motion: reduce) { .bar .fill { transition: none; } }
+  </style>
+</head>
+<body data-role="all">
+  <main id="app"><p class="hint">Open this page from the teacher console.</p></main>
+  <script src="/shared.js"></script>
+  <script>
+    'use strict';
+    // The key is in the #fragment, which browsers never send to the server.
+    const KEY = new URLSearchParams(location.hash.slice(1)).get('key') || sessionStorage.getItem('relay.teacherKey');
+    let g = null, lastReveal = '';
+    const COLORS = { alice: 'var(--alice)', bob: 'var(--bob)', mallory: 'var(--mallory)' };
+
+    function render() {
+      const r = currentRound(g);
+      const info = ROUNDS[g.current];
+      const max = Math.max(1, ...Object.values(g.totals).map(n => Math.abs(n)));
+      const roles = g.current >= 1 && g.current <= 3
+        ? `<div class="roles">${[1, 2, 3].map(t => { const role = ROTATION[g.current][t]; return `<div style="border-color:${COLORS[role]}">Team ${t} is <strong style="color:${COLORS[role]}">${ROLE_NAME[role]}</strong></div>`; }).join('')}</div>` : '';
+      const bars = `<div class="bars">${[1, 2, 3].map(t => `<div class="bar"><span>Team ${t}</span>
+        <div class="track"><div class="fill" style="width:${Math.max(0, g.totals[t]) / max * 100}%"></div></div><span class="n">${g.totals[t]}</span></div>`).join('')}</div>`;
+      let body = '';
+      if (g.current === 4 && r?.phase === 'reveal') {
+        // Teams on equal points share a place (standard competition ranking: 1, 1, 3).
+        const scores = [...new Set(Object.values(g.totals))].sort((a, b) => b - a);
+        const places = ['1st', '2nd', '3rd'];
+        let placed = 0;
+        body = `<div class="podium">${scores.map(sc => {
+          const teams = [1, 2, 3].filter(t => g.totals[t] === sc);
+          const line = `<div class="${placed === 0 ? 'first' : ''}">${places[placed]}: ${teams.map(t => 'Team ' + t).join(' and ')} (${sc})</div>`;
+          placed += teams.length; return line;
+        }).join('')}</div>`;
+      }
+      if (r?.phase === 'reveal') body += `<section class="reveal">${revealHtml(r)}</section>`;
+      const key = JSON.stringify([g.current, r?.phase, g.totals, r?.phase === 'reveal' ? r.score : null]);
+      if (key !== lastReveal) {
+        lastReveal = key;
+        document.getElementById('app').innerHTML = `<header class="top"><div><div class="who">Alice, Bob &amp; Mallory</div>
+          <h1 class="role">${esc(info.title)}</h1><p class="objective">${info.objective}</p>${roles}</div>
+          <div class="clock"><div class="countdown" id="countdown"></div></div></header>${bars}${body}`;
+      }
+      tick();
+    }
+    function tick() {
+      const c = document.getElementById('countdown'); const r = g && currentRound(g);
+      if (!c) return;
+      c.textContent = r?.phase === 'playing' ? countdownText(r.endsAt) : (r ? 'Round over' : '');
+    }
+    async function poll() {
+      try { g = await teacherApi(KEY, 'state'); render(); }
+      catch (e) { document.getElementById('app').innerHTML = `<p class="hint">${esc(e.message)}. Open this page from the teacher console.</p>`; lastReveal = ''; }
+    }
+    if (KEY) { history.replaceState(null, '', location.pathname); sessionStorage.setItem('relay.teacherKey', KEY); poll(); setInterval(poll, 2000); setInterval(tick, 1000); }
+  </script>
+</body>
+</html>
