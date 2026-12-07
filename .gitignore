@@ -6,3 +6,6 @@ CH03-Scanning-and-Enumeration/openvas/misc/
 
 # macOS
 .DS_Store
+
+# Agent plan workspaces
+.superpowers/
