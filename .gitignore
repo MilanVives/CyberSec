@@ -9,3 +9,6 @@ CH03-Scanning-and-Enumeration/openvas/misc/
 
 # Agent plan workspaces
 .superpowers/
+
+# Generated lab output
+nikto_report.html
