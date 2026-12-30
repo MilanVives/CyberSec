@@ -43,7 +43,7 @@ is er **minstens één** bericht veranderd of vervalst, dan is het antwoord **Ta
 Open Git Bash (Windows) of Terminal (Mac/Linux) en typ regel per regel:
 
 ```
-mkdir ch11 && cd ch11
+mkdir -p ~/ch11 && cd ~/ch11
 openssl genrsa -out team_priv.pem 2048
 openssl rsa -in team_priv.pem -pubout -out team_pub.pem
 cat team_pub.pem

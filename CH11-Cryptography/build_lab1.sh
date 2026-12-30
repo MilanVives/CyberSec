@@ -59,6 +59,8 @@ render Lab1_Alice_Bob_Mallory.md "$PWD/Lab1_Alice_Bob_Mallory.pdf" \
   "Lab 1 — Alice, Bob & Mallory"
 render Lab1_Speluitleg_NL.md "$PWD/Lab1_Speluitleg_NL.pdf" \
   "Alice, Bob & Mallory: zo speel je het spel"
+render Git_Bash_Windows_NL.md "$PWD/Git_Bash_Windows_NL.pdf" \
+  "Git Bash installeren op Windows"
 
 NOTES=../labsolutions/CH11-Cryptography/Lab1_Teacher_Notes
 if [ -f "$NOTES.md" ]; then
